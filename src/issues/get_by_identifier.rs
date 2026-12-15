@@ -3,7 +3,9 @@ use graphql_client::{GraphQLQuery, Response};
 
 use crate::graphql_fetch::{graphql_fetch, GraphqlFetchError};
 
-use super::issue::Issue;
+use super::issue::{Comment, DetailedIssue, Link};
+
+type DateTime = String;
 
 #[derive(GraphQLQuery)]
 #[graphql(
@@ -26,7 +28,7 @@ pub(crate) fn get_by_identifier(
     api_key: &str,
     team_name: &str,
     identifier: &str,
-) -> Result<Issue, GetByIdentifierError> {
+) -> Result<DetailedIssue, GetByIdentifierError> {
     let issue_number: f64 = identifier
         .split_once('-')
         .unwrap_or(("", identifier))
@@ -49,12 +51,29 @@ pub(crate) fn get_by_identifier(
         issues => issues[0].clone(),
     };
 
-    return Ok(Issue {
+    return Ok(DetailedIssue {
         identifier: issue.identifier,
         title: issue.title,
         url: issue.url,
-        sort_order: issue.sort_order,
         description: issue.description.unwrap_or("".to_string()),
-        labels: issue.labels.nodes.into_iter().map(|l| l.name).collect(),
+        links: issue
+            .attachments
+            .nodes
+            .into_iter()
+            .map(|a| Link {
+                title: a.title,
+                url: a.url,
+            })
+            .collect(),
+        comments: issue
+            .comments
+            .nodes
+            .into_iter()
+            .map(|c| Comment {
+                author: c.user.map(|u| u.name),
+                created_at: c.created_at,
+                body: c.body,
+            })
+            .collect(),
     });
 }

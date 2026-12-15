@@ -17,9 +17,7 @@ impl From<&issues_query::IssuesQueryInProgressNodes> for Issue {
         Self {
             identifier: value.identifier.clone(),
             title: value.title.clone(),
-            url: value.url.clone(),
             sort_order: value.sort_order.clone(),
-            description: value.description.clone().unwrap_or("".to_string()),
             labels: value.labels.nodes.iter().map(|l| l.name.clone()).collect(),
         }
     }
@@ -75,9 +73,7 @@ mod tests {
         Issue {
             identifier: identifier.to_string(),
             title: "title".to_string(),
-            url: "url".to_string(),
             sort_order: 0.0,
-            description: "".to_string(),
             labels: labels.iter().map(|l| l.to_string()).collect(),
         }
     }
