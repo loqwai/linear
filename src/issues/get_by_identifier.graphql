@@ -12,6 +12,11 @@ query IssueByIdentifierQuery($team_name: String!, $issue_number: Float!) {
       url
       sortOrder
       description
+      labels {
+        nodes {
+          name
+        }
+      }
     }
   }
 }

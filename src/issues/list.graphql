@@ -27,4 +27,9 @@ fragment issueFields on Issue {
   url
   sortOrder
   description
+  labels {
+    nodes {
+      name
+    }
+  }
 }

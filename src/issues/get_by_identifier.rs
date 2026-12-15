@@ -55,5 +55,6 @@ pub(crate) fn get_by_identifier(
         url: issue.url,
         sort_order: issue.sort_order,
         description: issue.description.unwrap_or("".to_string()),
+        labels: issue.labels.nodes.into_iter().map(|l| l.name).collect(),
     });
 }
