@@ -46,15 +46,22 @@ fn filter_by_label(issues: Vec<Issue>, label: &Option<String>) -> Vec<Issue> {
         .collect()
 }
 
-pub(crate) fn list(api_key: &str, team_name: &str) -> Result<Issues, FetchError> {
+pub(crate) fn list(
+    api_key: &str,
+    team_name: &str,
+    label: &Option<String>,
+) -> Result<Issues, FetchError> {
     let request_body = IssuesQuery::build_query(issues_query::Variables {
         team_name: team_name.to_string(),
     });
     let response: Response<issues_query::ResponseData> = graphql_fetch(api_key, &request_body)?;
     let data = response.data.ok_or(FetchError::NoDataError)?;
 
-    let in_progress: Vec<Issue> = data.in_progress.nodes.iter().map(Issue::from).collect();
-    let mut todo: Vec<Issue> = data.todo.nodes.iter().map(Issue::from).collect();
+    let in_progress = filter_by_label(
+        data.in_progress.nodes.iter().map(Issue::from).collect(),
+        label,
+    );
+    let mut todo = filter_by_label(data.todo.nodes.iter().map(Issue::from).collect(), label);
     todo.sort_by(|a, b| a.sort_order.partial_cmp(&b.sort_order).unwrap());
 
     return Ok(Issues { in_progress, todo });
