@@ -10,11 +10,20 @@ query IssueByIdentifierQuery($team_name: String!, $issue_number: Float!) {
       identifier
       title
       url
-      sortOrder
       description
-      labels {
+      attachments(first: 250) {
         nodes {
-          name
+          title
+          url
+        }
+      }
+      comments(first: 250) {
+        nodes {
+          body
+          createdAt
+          user {
+            name
+          }
         }
       }
     }

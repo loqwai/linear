@@ -42,6 +42,12 @@ enum Command {
         /// Whether to print the description of the issue when showing it
         #[arg(short, long)]
         description: bool,
+        /// Whether to print the links attached to the issue when showing it
+        #[arg(short, long)]
+        links: bool,
+        /// Whether to print the comments on the issue when showing it
+        #[arg(short, long)]
+        comments: bool,
     },
 
     /// Generate the markdown for any issue
@@ -56,6 +62,12 @@ enum Command {
         /// Whether to print the description of the issue when showing it
         #[arg(short, long)]
         description: bool,
+        /// Whether to print the links attached to the issue when showing it
+        #[arg(short, long)]
+        links: bool,
+        /// Whether to print the comments on the issue when showing it
+        #[arg(short, long)]
+        comments: bool,
     },
 }
 
@@ -67,6 +79,12 @@ enum CurrentCommand {
         /// Include the description of the issue when printing the issue
         #[arg(short, long)]
         description: bool,
+        /// Include the links attached to the issue when printing the issue
+        #[arg(short, long)]
+        links: bool,
+        /// Include the comments on the issue when printing the issue
+        #[arg(short, long)]
+        comments: bool,
     },
     // /// Move the current issue to "Done"
     // Done,
@@ -110,20 +128,37 @@ fn main() {
                     .clone()
             });
             claim_issue(&api_key, &team_name, &identifier);
-            current_issue(&api_key, &team_name, &Some(identifier), print_description)
+            current_issue(
+                &api_key,
+                &team_name,
+                &Some(identifier),
+                &issues::Sections {
+                    description: print_description,
+                    links: false,
+                    comments: false,
+                },
+            )
         }
         Command::Current {
             command,
-            description: print_description,
+            description,
+            links,
+            comments,
         } => match command {
             Some(subcommand) => match subcommand {
                 CurrentCommand::Show {
-                    description: print_description,
+                    description,
+                    links,
+                    comments,
                 } => current_issue(
                     &api_key,
                     &team_name,
                     &current_issue_identifier,
-                    print_description,
+                    &issues::Sections {
+                        description,
+                        links,
+                        comments,
+                    },
                 ),
                 CurrentCommand::Review => {
                     move_issue_to_review(&api_key, &team_name, &current_issue_identifier)
@@ -141,7 +176,11 @@ fn main() {
                 &api_key,
                 &team_name,
                 &current_issue_identifier,
-                print_description,
+                &issues::Sections {
+                    description,
+                    links,
+                    comments,
+                },
             ),
         },
         Command::Markdown { identifier } => {
@@ -149,8 +188,19 @@ fn main() {
         }
         Command::Show {
             identifier,
-            description: print_description,
-        } => print_current_issue_title(&api_key, &team_name, &identifier, print_description),
+            description,
+            links,
+            comments,
+        } => print_current_issue_title(
+            &api_key,
+            &team_name,
+            &identifier,
+            &issues::Sections {
+                description,
+                links,
+                comments,
+            },
+        ),
     }
 }
 
@@ -183,15 +233,10 @@ fn current_issue(
     api_key: &str,
     team_name: &str,
     current_issue_identifier: &Option<String>,
-    print_description: bool,
+    sections: &issues::Sections,
 ) {
     let current_issue_identifier = current_issue_identifier.clone().expect("No current issue identifier in config.toml. Use `linear claim <identifier>` or set it in the config manually");
-    print_current_issue_title(
-        api_key,
-        team_name,
-        &current_issue_identifier,
-        print_description,
-    );
+    print_current_issue_title(api_key, team_name, &current_issue_identifier, sections);
 }
 
 fn move_issue_to_review(api_key: &str, team_name: &str, current_issue_identifier: &Option<String>) {
@@ -205,19 +250,12 @@ fn print_current_issue_title(
     api_key: &str,
     team_name: &str,
     current_issue_identifier: &String,
-    print_description: bool,
+    sections: &issues::Sections,
 ) {
     let issue = issues::get_by_identifier(&api_key, &team_name, &current_issue_identifier)
         .expect("Failed to fetch current issue info");
 
-    if print_description {
-        output_single_line(format!(
-            "[{}] {}\n\n{}",
-            issue.identifier, issue.title, issue.description
-        ));
-    } else {
-        output_single_line(format!("[{}] {}", issue.identifier, issue.title));
-    }
+    output_single_line(issues::format_issue(&issue, sections));
 }
 
 fn print_current_issue_url(
