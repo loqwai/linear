@@ -10,6 +10,7 @@ pub(crate) struct Config {
     pub(crate) api_key: String,
     pub(crate) team_name: String,
     pub(crate) current_issue: Option<String>,
+    pub(crate) label: Option<String>,
 }
 
 #[derive(Debug, Error)]
@@ -44,4 +45,22 @@ pub(crate) fn store_config(config: &Config) -> Result<(), StoreConfigError> {
     fs::write(file_path, config_str)?;
 
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    mod when_label_is_set {
+        use super::*;
+
+        fn config() -> Config {
+            toml::from_str("api_key = \"key\"\nteam_name = \"Team\"\nlabel = \"Bug\"\n").unwrap()
+        }
+
+        #[test]
+        fn it_parses_the_label() {
+            assert_eq!(config().label, Some("Bug".to_string()));
+        }
+    }
 }

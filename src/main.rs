@@ -91,16 +91,17 @@ fn main() {
     let api_key = config.api_key;
     let team_name = config.team_name;
     let current_issue_identifier = config.current_issue;
+    let label = config.label;
 
     let args = Args::parse();
     match args.command {
-        Command::List => list_issues(&api_key, &team_name),
+        Command::List => list_issues(&api_key, &team_name, &label),
         Command::Dibs {
             identifier,
             description: print_description,
         } => {
             let identifier = identifier.unwrap_or_else(|| {
-                issues::list(&api_key, &team_name)
+                issues::list(&api_key, &team_name, &label)
                     .expect("Failed to fetch issues")
                     .todo
                     .first()
@@ -153,8 +154,8 @@ fn main() {
     }
 }
 
-fn list_issues(api_key: &str, team_name: &str) {
-    let issues = issues::list(api_key, team_name).expect("Failed to fetch issues");
+fn list_issues(api_key: &str, team_name: &str, label: &Option<String>) {
+    let issues = issues::list(api_key, team_name, label).expect("Failed to fetch issues");
 
     println!("In Progress");
     println!("===========");
