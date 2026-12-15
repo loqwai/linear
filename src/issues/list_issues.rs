@@ -37,7 +37,9 @@ pub(crate) enum FetchError {
 }
 
 fn filter_by_label(issues: Vec<Issue>, label: &Option<String>) -> Vec<Issue> {
-    let label = label.as_ref().expect("label");
+    let Some(label) = label else {
+        return issues;
+    };
     issues
         .into_iter()
         .filter(|issue| issue.labels.contains(label))
@@ -90,6 +92,19 @@ mod tests {
         #[test]
         fn it_keeps_only_issues_with_that_label() {
             assert_eq!(identifiers(&result()), vec!["A-1"]);
+        }
+    }
+
+    mod when_no_label_is_configured {
+        use super::*;
+
+        fn result() -> Vec<Issue> {
+            filter_by_label(vec![issue("A-1", &["Bug"]), issue("A-2", &[])], &None)
+        }
+
+        #[test]
+        fn it_keeps_all_issues() {
+            assert_eq!(identifiers(&result()), vec!["A-1", "A-2"]);
         }
     }
 }
